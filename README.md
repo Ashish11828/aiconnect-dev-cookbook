@@ -1,5 +1,7 @@
 # AI Connect Dev Cookbook
 
+[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/Ashish11828/aiconnect-dev-cookbook?file=index.html)
+
 A zero-build-step developer cookbook and interactive docs assistant powered by **[AI Connect](https://github.com/tensorpass/aiconnect)** Web Components, **SEP-2127 MCP Server Discovery**, a stateless **Streamable HTTP MCP server**, and a **Live MCP Activity Inspector**.
 
 Visitors ask questions in `<aiconnect-chat>` or `<aiconnect-search>` using their own AI account (ChatGPT, Claude, Gemini, Grok, or OpenRouter via AI Wallet or TensorPass) — with zero provider API keys on the server — while the site serves its recipes and read-only tools at `/api/mcp`.
