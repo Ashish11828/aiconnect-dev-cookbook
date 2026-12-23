@@ -35,3 +35,14 @@ test('getSnippet returns full recipe or a clear error for unknown IDs', () => {
   assert.match(found.recipe.snippet, /<aiconnect-chat/);
   assert.ok('error' in getSnippet({ id: 'does-not-exist' }));
 });
+
+test('handles null, non-string, and prototype-property inputs without throwing', () => {
+  assert.ok(listRecipes(null).recipes.length >= 6);
+  assert.ok('error' in listRecipes({ category: '__proto__' }));
+  assert.ok('error' in listRecipes({ category: 42 }));
+  assert.ok('error' in searchDocs(null));
+  assert.ok('error' in searchDocs({ query: 123 }));
+  assert.ok('error' in getSnippet(null));
+  assert.ok('error' in getSnippet({ id: 'constructor' }));
+  assert.ok('error' in getSnippet({ id: 'toString' }));
+});

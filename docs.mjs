@@ -159,21 +159,23 @@ function summaryOf(recipe) {
 }
 
 export function listRecipes(args = {}) {
-  const { category } = args;
-  if (category !== undefined && !CATEGORIES.includes(category)) {
-    return { error: `Unknown category "${category}". Use one of: ${CATEGORIES.join(', ')}.` };
+  const input = args && typeof args === 'object' ? args : {};
+  const { category } = input;
+  if (category !== undefined && (typeof category !== 'string' || !CATEGORIES.includes(category))) {
+    return { error: `Unknown category "${String(category)}". Use one of: ${CATEGORIES.join(', ')}.` };
   }
   const items = category ? RECIPES.filter((r) => r.category === category) : RECIPES;
   return { recipes: items.map(summaryOf) };
 }
 
 export function searchDocs(args = {}) {
-  const { query, category } = args;
+  const input = args && typeof args === 'object' ? args : {};
+  const { query, category } = input;
   if (typeof query !== 'string' || !query.trim()) {
     return { error: 'Please provide a non-empty search query.' };
   }
-  if (category !== undefined && !CATEGORIES.includes(category)) {
-    return { error: `Unknown category "${category}". Use one of: ${CATEGORIES.join(', ')}.` };
+  if (category !== undefined && (typeof category !== 'string' || !CATEGORIES.includes(category))) {
+    return { error: `Unknown category "${String(category)}". Use one of: ${CATEGORIES.join(', ')}.` };
   }
   const terms = query.toLowerCase().trim().split(/\s+/);
   const matches = RECIPES.filter((recipe) => {
@@ -185,7 +187,8 @@ export function searchDocs(args = {}) {
 }
 
 export function getSnippet(args = {}) {
-  const { id } = args;
+  const input = args && typeof args === 'object' ? args : {};
+  const { id } = input;
   if (typeof id !== 'string' || !id.trim()) {
     return { error: 'Please provide a recipe id.' };
   }

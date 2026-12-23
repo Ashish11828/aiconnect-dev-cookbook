@@ -161,33 +161,49 @@ export function createAppServer({
       response.write(': keep-alive\n\n');
     }, 25_000);
     heartbeat.unref();
-    activity.on('event', write);
-    request.on('close', () => {
+    let closed = false;
+    const cleanup = () => {
+      if (closed) {
+        return;
+      }
+      closed = true;
       clearInterval(heartbeat);
       activity.off('event', write);
-    });
+    };
+    activity.on('event', write);
+    request.on('close', cleanup);
+    response.on('close', cleanup);
   }
 
-  async function handlePage(response) {
+  async function handlePage(request, response) {
     let html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
     if (siteKey.trim()) {
       const escaped = escapeHtmlAttribute(siteKey.trim());
       html = html.replace(
         'data-aiconnect-script',
-        `data-aiconnect-script data-site-key="${escaped}"`,
+        () => `data-aiconnect-script data-site-key="${escaped}"`,
       );
     }
-    response
-      .writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'text/html; charset=utf-8' })
-      .end(html);
+    response.writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'text/html; charset=utf-8' });
+    response.end(request.method === 'HEAD' ? undefined : html);
   }
 
   const httpServer = createServer((request, response) => {
     const origin = requestOrigin(request, port);
-    const url = new URL(request.url ?? '/', origin);
+    let url;
+    try {
+      url = new URL(request.url ?? '/', origin);
+    } catch {
+      response.writeHead(400, SECURITY_HEADERS).end('Bad Request\n');
+      return;
+    }
     let task;
     if (url.pathname === '/api/mcp') {
       task = handleMcp(request, response);
+    } else if (url.pathname === '/healthz' && (request.method === 'GET' || request.method === 'HEAD')) {
+      response.writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'application/json; charset=utf-8' });
+      response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ ok: true }));
+      return;
     } else if (url.pathname === '/api/recipes' && request.method === 'GET') {
       sendJson(response, { categories: CATEGORIES, recipes: RECIPES, tools: TOOL_DEFINITIONS });
       return;
@@ -217,8 +233,11 @@ export function createAppServer({
         .writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'text/plain; charset=utf-8' })
         .end(`tensorpass-key=${siteKey.trim()}\n`);
       return;
-    } else if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
-      task = handlePage(response);
+    } else if (
+      (request.method === 'GET' || request.method === 'HEAD')
+      && (url.pathname === '/' || url.pathname === '/index.html')
+    ) {
+      task = handlePage(request, response);
     } else {
       response.writeHead(404, SECURITY_HEADERS).end('Not found\n');
       return;

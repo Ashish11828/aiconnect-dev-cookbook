@@ -136,3 +136,26 @@ test('handles stateless MCP tools/list, tools/call, error responses, and streams
   assert.match(chunk, /"tool":"get_snippet"/);
   assert.match(chunk, /"tool":"nonexistent_tool"/);
 });
+
+test('handles malformed JSON on /api/mcp, HEAD /, GET /healthz, and 404 routes cleanly', async (t) => {
+  const app = await startServer();
+  t.after(() => app.close());
+
+  const badJson = await fetch(`${app.origin}/api/mcp`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: '{not-valid-json',
+  });
+  assert.equal(badJson.status, 400);
+
+  const head = await fetch(`${app.origin}/`, { method: 'HEAD' });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+
+  const health = await fetch(`${app.origin}/healthz`);
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { ok: true });
+
+  const notFound = await fetch(`${app.origin}/does-not-exist`);
+  assert.equal(notFound.status, 404);
+});

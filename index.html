@@ -582,8 +582,17 @@
             copy.className = 'action-btn';
             copy.textContent = 'Copy snippet';
             copy.addEventListener('click', async () => {
-              await navigator.clipboard?.writeText(recipe.snippet);
-              copy.textContent = 'Copied!';
+              if (!navigator.clipboard?.writeText) {
+                copy.textContent = 'Copy manually';
+                setTimeout(() => { copy.textContent = 'Copy snippet'; }, 1400);
+                return;
+              }
+              try {
+                await navigator.clipboard.writeText(recipe.snippet);
+                copy.textContent = 'Copied!';
+              } catch {
+                copy.textContent = 'Copy failed';
+              }
               setTimeout(() => { copy.textContent = 'Copy snippet'; }, 1200);
             });
             bar.append(tags, copy);
@@ -624,9 +633,14 @@
       // Live MCP activity SSE inspector.
       const logList = document.getElementById('log-list');
       const logCount = document.getElementById('log-count');
+      const seenEventIds = new Set();
       let eventCount = 0;
 
       function appendLog(entry) {
+        if (seenEventIds.has(entry.id)) {
+          return;
+        }
+        seenEventIds.add(entry.id);
         const empty = document.getElementById('log-empty');
         if (empty) empty.remove();
         eventCount += 1;
