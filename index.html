@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AI Connect Dev Cookbook — Bring-Your-Own-AI Docs Assistant</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230284c7'/%3E%3Cpath d='M10 11l-4 5 4 5M22 11l4 5-4 5M18 9l-4 14' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
     <link rel="mcp" href="/.well-known/mcp-server-card.json" />
     <script
       data-aiconnect-script
@@ -148,6 +149,7 @@
         border: 1px solid var(--border);
         border-radius: 16px;
         padding: 18px;
+        min-width: 0;
       }
       .panel-head {
         display: flex;
@@ -192,7 +194,6 @@
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
-        text-transform: capitalize;
       }
       .pill[aria-pressed='true'] {
         border-color: var(--accent);
@@ -201,19 +202,24 @@
       }
       .recipes {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 10px;
+        min-width: 0;
       }
       .recipe {
         border: 1px solid var(--border);
         background: var(--surface-2);
         border-radius: 12px;
         padding: 12px 14px;
+        min-width: 0;
+        overflow: hidden;
       }
       .recipe-head {
         display: flex;
         justify-content: space-between;
         align-items: baseline;
         gap: 10px;
+        min-width: 0;
       }
       .recipe-btn {
         background: none;
@@ -244,11 +250,15 @@
         margin-top: 10px;
         border-top: 1px solid var(--border);
         padding-top: 10px;
+        min-width: 0;
+        max-width: 100%;
       }
       .snippet-bar {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
         margin-bottom: 6px;
         font-size: 12px;
         color: var(--muted);
@@ -259,6 +269,7 @@
         border-radius: 8px;
         background: var(--code-bg);
         border: 1px solid var(--border);
+        max-width: 100%;
         overflow-x: auto;
         font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         font-size: 12px;
@@ -292,9 +303,11 @@
       }
       .log-list {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 8px;
         max-height: 500px;
         overflow-y: auto;
+        min-width: 0;
       }
       .log-entry {
         border: 1px solid var(--border);
@@ -302,6 +315,7 @@
         padding: 10px 12px;
         background: var(--surface-2);
         font-size: 12px;
+        min-width: 0;
       }
       .log-top {
         display: flex;
@@ -504,6 +518,8 @@
       let activeCategory = 'all';
       let expandedId = null;
 
+      const CATEGORY_LABELS = { all: 'All', frontend: 'Frontend', backend: 'Backend', mcp: 'MCP', security: 'Security' };
+
       function renderFilters(categories) {
         const host = document.getElementById('category-filters');
         host.innerHTML = '';
@@ -511,7 +527,7 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'pill';
-          btn.textContent = cat;
+          btn.textContent = CATEGORY_LABELS[cat] ?? cat;
           btn.setAttribute('aria-pressed', String(activeCategory === cat));
           btn.addEventListener('click', () => {
             activeCategory = cat;
