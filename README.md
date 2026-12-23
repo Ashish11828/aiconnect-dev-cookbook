@@ -26,11 +26,12 @@ sequenceDiagram
 ## Features
 
 - **Multi-module AI Connect playground**: Switch live between `<aiconnect-chat variant="inline">`, `<aiconnect-search>`, and `<aiconnect-chat variant="popup">` backed by the same `/api/mcp` server.
+- **Native `--aic-*` design tokens & 5-language RTL support**: Toggle `Auto / Light / Dark` via `data-aic-theme` and switch across AI Connect's 5 built-in locales (`EN`, `FR`, `AR`, `HE`, `ZH`, with automatic `dir="rtl"` for Arabic and Hebrew).
 - **Stateless Streamable HTTP MCP server (`/api/mcp`)** with MCP-compliant Origin/CORS enforcement (`403` for disallowed cross-origin requests, `204` dynamic header preflight, `mcp-session-id` exposed) and 3 annotated read-only tools:
   - `list_recipes(category?)` — browse recipes (`frontend`, `backend`, `mcp`, `security`)
   - `search_docs(query, category?)` — multi-word keyword search across titles, summaries, tags, and code snippets
   - `get_snippet(id)` — retrieve the full runnable snippet for a recipe ID
-- **Live MCP Activity Inspector (`/api/mcp-log`)**: Streams real `tools/list` and `tools/call` traffic via SSE with latency badges plus 1-click probe buttons so reviewers can verify MCP responses even without AI Wallet installed.
+- **Interactive MCP Tool Runner & Live SSE Inspector (`/api/mcp-log`)**: Run custom JSON-RPC 2.0 `tools/list` and `tools/call` payloads directly from the browser and watch live MCP tool latency & payloads stream over SSE — works even without AI Wallet installed.
 - **SEP-2127 MCP Discovery**: Serves `/.well-known/ai-catalog.json`, `/.well-known/mcp-server-card.json`, and `<link rel="mcp">`.
 - **Single-command site-key wiring**: Set `TENSORPASS_SITE_KEY=tpk_...` to automatically inject `data-site-key` into `index.html` and publish `/.well-known/tensorpass-site.txt`.
 
@@ -56,9 +57,10 @@ Open http://localhost:7108.
 
 | File | Responsibility |
 | --- | --- |
-| `index.html` | Responsive dark/light UI, AI Connect module switcher, dynamic Recipe Explorer, and Live MCP Inspector |
-| `server.mjs` | HTTP server, stateless MCP endpoint, recipe API, SSE telemetry stream, and `.well-known` discovery routes |
+| `index.html` | Responsive UI using `--aic-*` tokens, module/locale/theme switchers, Recipe Explorer, and Interactive MCP Runner + SSE Log |
+| `server.mjs` | HTTP server, stateless MCP endpoint, recipe API, SSE telemetry stream, `/healthz`, and `.well-known` discovery routes |
 | `docs.mjs` | Curated recipe catalog and MCP tool handlers |
 | `cors.mjs` | MCP Streamable HTTP Origin validation and CORS preflight handling |
-| `docs.test.mjs` | Unit tests for the recipe tools and read-only annotations |
+| `cors.test.mjs` | Unit tests for Origin validation, dynamic preflight headers, and 403/204/405 enforcement |
+| `docs.test.mjs` | Unit tests for recipe tools, read-only annotations, and null/prototype edge cases |
 | `server.test.mjs` | End-to-end HTTP, MCP JSON-RPC, CORS, SEP-2127 discovery, and SSE integration tests |

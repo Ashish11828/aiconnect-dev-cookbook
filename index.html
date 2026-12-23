@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-aic-theme="auto">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,32 +12,37 @@
       defer
     ></script>
     <style>
+      /* Inherits AI Connect's --aic-* design tokens (light, dark, and auto) with clean fallbacks. */
       :root {
-        --bg: #0a0e17;
-        --surface: #111827;
-        --surface-2: #172033;
-        --border: #243047;
-        --ink: #f1f5f9;
-        --muted: #94a3b8;
-        --accent: #38bdf8;
-        --accent-soft: rgba(56, 189, 248, 0.14);
-        --ok: #34d399;
-        --err: #fb7185;
-        --code-bg: #070b13;
+        --bg: var(--aic-ground, #f6f7f9);
+        --surface: var(--aic-surface, #ffffff);
+        --surface-2: var(--aic-ground, #f6f7f9);
+        --border: var(--aic-border, #e6e8ec);
+        --ink: var(--aic-ink, #0b0d12);
+        --muted: var(--aic-muted, #5e636d);
+        --accent: var(--aic-focus, #046b92);
+        --accent-soft: var(--aic-halo, #e3f8fd);
+        --ok: #059669;
+        --err: var(--aic-danger, #c4321f);
+        --code-bg: var(--aic-surface, #ffffff);
       }
-      @media (prefers-color-scheme: light) {
-        :root {
-          --bg: #f4f7fb;
-          --surface: #ffffff;
-          --surface-2: #f8fafc;
-          --border: #dbe3ef;
-          --ink: #0f172a;
-          --muted: #475569;
-          --accent: #0284c7;
-          --accent-soft: rgba(2, 132, 199, 0.1);
-          --ok: #059669;
-          --err: #e11d48;
-          --code-bg: #f1f5f9;
+      [data-aic-theme='dark'] {
+        --bg: var(--aic-ground, #0e0f13);
+        --surface: var(--aic-surface, #17181d);
+        --surface-2: var(--aic-ground, #0e0f13);
+        --border: var(--aic-border, #2a2c33);
+        --ink: var(--aic-ink, #f3f4f6);
+        --muted: var(--aic-muted, #9aa0aa);
+        --accent: var(--aic-cyan, #0ab9f7);
+        --accent-soft: var(--aic-halo, #0c2a35);
+        --ok: #34d399;
+        --err: var(--aic-danger, #ff8a7a);
+        --code-bg: #0a0b0f;
+      }
+      @media (prefers-color-scheme: dark) {
+        [data-aic-theme='auto'] {
+          --ok: #34d399;
+          --code-bg: #0a0b0f;
         }
       }
       * {
@@ -55,7 +60,7 @@
         margin: 0 auto;
         padding: 32px 20px 72px;
         display: grid;
-        gap: 24px;
+        gap: 22px;
       }
       header {
         display: flex;
@@ -100,15 +105,18 @@
         font-size: 14px;
         margin: 0;
       }
-      .frame-notice[hidden] {
-        display: none;
-      }
       .toolbar {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
+      }
+      .toolbar-right {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
       }
       .segmented {
         display: inline-flex;
@@ -122,9 +130,9 @@
         border: 0;
         background: transparent;
         color: var(--muted);
-        padding: 7px 13px;
+        padding: 6px 11px;
         border-radius: 7px;
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 600;
         cursor: pointer;
       }
@@ -135,7 +143,7 @@
       }
       .grid {
         display: grid;
-        grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
         gap: 24px;
         align-items: start;
       }
@@ -158,10 +166,6 @@
         gap: 10px;
         margin-bottom: 14px;
         flex-wrap: wrap;
-      }
-      .panel h2 {
-        margin: 0;
-        font-size: 16px;
       }
       aiconnect-chat[variant='inline'] {
         --aic-inline-height: 610px;
@@ -295,17 +299,56 @@
         border-color: var(--accent);
         color: var(--accent);
       }
+      .action-btn-primary {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
       .inspector-actions {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
         margin-bottom: 12px;
       }
+      .runner {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 12px;
+        display: grid;
+        gap: 8px;
+        min-width: 0;
+      }
+      .runner-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .runner select,
+      .runner textarea {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 6px 8px;
+      }
+      .runner select {
+        flex: 1 1 160px;
+      }
+      .runner textarea {
+        width: 100%;
+        min-height: 54px;
+        resize: vertical;
+      }
       .log-list {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 8px;
-        max-height: 500px;
+        max-height: 360px;
         overflow-y: auto;
         min-width: 0;
       }
@@ -370,22 +413,25 @@
           <button type="button" data-module="search" aria-pressed="false">Answering Search</button>
           <button type="button" data-module="popup" aria-pressed="false">Popup Launcher</button>
         </div>
-        <span class="muted">Switch Web Components against the same <code>/api/mcp</code> endpoint</span>
+        <div class="toolbar-right">
+          <div class="segmented" role="group" aria-label="Language">
+            <button type="button" data-locale="en" aria-pressed="true">EN</button>
+            <button type="button" data-locale="fr" aria-pressed="false">FR</button>
+            <button type="button" data-locale="ar" aria-pressed="false">AR</button>
+            <button type="button" data-locale="he" aria-pressed="false">HE</button>
+            <button type="button" data-locale="zh" aria-pressed="false">ZH</button>
+          </div>
+          <div class="segmented" role="group" aria-label="Theme">
+            <button type="button" data-theme="auto" aria-pressed="true">Auto</button>
+            <button type="button" data-theme="light" aria-pressed="false">Light</button>
+            <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+          </div>
+        </div>
       </div>
 
       <div class="grid">
         <section class="panel" aria-label="AI Connect Assistant">
-          <div id="module-mount">
-            <aiconnect-chat
-              variant="inline"
-              mcp="/api/mcp"
-              heading="Cookbook Assistant"
-              credit
-              system="You help developers integrate AI Connect and MCP servers. Always use list_recipes, search_docs, or get_snippet before answering, and cite recipe IDs."
-              suggestions='["Show me how to embed AI Connect without a build step", "How do I publish an MCP Server Card?", "List all security recipes"]'
-              tool-labels='{"list_recipes": "Listing recipes", "search_docs": "Searching cookbook", "get_snippet": "Fetching snippet"}'
-            ></aiconnect-chat>
-          </div>
+          <div id="module-mount"></div>
         </section>
 
         <aside class="panel" aria-label="Recipes and Live MCP Inspector">
@@ -407,17 +453,29 @@
 
           <div id="panel-inspector" role="tabpanel" aria-labelledby="tab-inspector" hidden>
             <p class="muted" style="margin: 0 0 10px">
-              Streams live <code>tools/list</code> and <code>tools/call</code> requests handled by
-              <code>/api/mcp</code>.
+              Run real JSON-RPC 2.0 MCP calls directly against <code>/api/mcp</code> or watch live tool traffic stream
+              from the assistant.
             </p>
             <div class="inspector-actions">
               <button type="button" class="action-btn" id="probe-tools">Probe tools/list</button>
-              <button type="button" class="action-btn" id="probe-search">Call search_docs("mcp")</button>
               <button type="button" class="action-btn" id="probe-discovery">Inspect Server Card</button>
             </div>
-            <pre id="discovery-output" hidden style="margin-bottom: 12px"></pre>
+
+            <div class="runner" aria-label="Interactive MCP Tool Runner">
+              <div class="runner-row">
+                <select id="runner-tool" aria-label="MCP tool">
+                  <option value="search_docs">search_docs</option>
+                  <option value="list_recipes">list_recipes</option>
+                  <option value="get_snippet">get_snippet</option>
+                </select>
+                <button type="button" class="action-btn action-btn-primary" id="runner-exec">Run MCP Tool</button>
+              </div>
+              <textarea id="runner-args" aria-label="Tool JSON arguments">{"query": "mcp"}</textarea>
+              <pre id="runner-output" hidden></pre>
+            </div>
+
             <div class="log-list" id="log-list">
-              <p class="muted" id="log-empty">No MCP calls yet. Ask the assistant or click a probe button above.</p>
+              <p class="muted" id="log-empty">No MCP calls yet. Ask the assistant or run a tool above.</p>
             </div>
           </div>
         </aside>
@@ -429,73 +487,176 @@
         document.querySelector('.frame-notice').hidden = false;
       }
 
-      const SYSTEM =
-        'You help developers integrate AI Connect and MCP servers. Always use list_recipes, search_docs, or get_snippet before answering, and cite recipe IDs.';
-      const SUGGESTIONS = JSON.stringify([
-        'Show me how to embed AI Connect without a build step',
-        'How do I publish an MCP Server Card?',
-        'List all security recipes',
-      ]);
-      const TOOL_LABELS = JSON.stringify({
-        list_recipes: 'Listing recipes',
-        search_docs: 'Searching cookbook',
-        get_snippet: 'Fetching snippet',
-      });
+      const LOCALE_CONFIG = {
+        en: {
+          dir: 'ltr',
+          heading: 'Cookbook Assistant',
+          searchHeading: 'Search the Dev Cookbook',
+          system:
+            'You help developers integrate AI Connect and MCP servers. Always use list_recipes, search_docs, or get_snippet before answering, and cite recipe IDs. Answer in English.',
+          suggestions: [
+            'Show me how to embed AI Connect without a build step',
+            'How do I publish an MCP Server Card?',
+            'List all security recipes',
+          ],
+          toolLabels: {
+            list_recipes: 'Listing recipes',
+            search_docs: 'Searching cookbook',
+            get_snippet: 'Fetching snippet',
+          },
+        },
+        fr: {
+          dir: 'ltr',
+          heading: 'Assistant Cookbook',
+          searchHeading: 'Rechercher dans le Cookbook',
+          system:
+            'Tu aides les développeurs à intégrer AI Connect et les serveurs MCP. Utilise list_recipes, search_docs ou get_snippet avant de répondre et cite les identifiants. Réponds en français.',
+          suggestions: [
+            'Comment intégrer AI Connect sans étape de build ?',
+            'Comment publier une MCP Server Card ?',
+            'Liste les recettes de sécurité',
+          ],
+          toolLabels: {
+            list_recipes: 'Liste des recettes',
+            search_docs: 'Recherche dans le cookbook',
+            get_snippet: 'Récupération du code',
+          },
+        },
+        ar: {
+          dir: 'rtl',
+          heading: 'مساعد دليل المطور',
+          searchHeading: 'ابحث في دليل المطور',
+          system:
+            'تساعد المطورين على دمج AI Connect وخوادم MCP. استخدم list_recipes أو search_docs أو get_snippet قبل الإجابة واذكر معرف الوصفة. أجب باللغة العربية.',
+          suggestions: [
+            'كيف أضيف AI Connect بدون خطوة بناء؟',
+            'كيف أنشر بطاقة خادم MCP؟',
+            'اعرض وصفات الأمان',
+          ],
+          toolLabels: {
+            list_recipes: 'عرض الوصفات',
+            search_docs: 'البحث في الدليل',
+            get_snippet: 'جلب الشيفرة',
+          },
+        },
+        he: {
+          dir: 'rtl',
+          heading: 'עוזר מדריך המפתחים',
+          searchHeading: 'חיפוש במדריך המפתחים',
+          system:
+            'אתה עוזר למפתחים לשלב את AI Connect ושרתי MCP. השתמש ב-list_recipes, search_docs או get_snippet לפני כל תשובה וציין את מזהה המתכון. ענה בעברית.',
+          suggestions: [
+            'איך מטמיעים AI Connect בלי שלב בנייה?',
+            'איך מפרסמים כרטיס שרת MCP?',
+            'הצג את כל מתכוני האבטחה',
+          ],
+          toolLabels: {
+            list_recipes: 'טוען מתכונים',
+            search_docs: 'מחפש במדריך',
+            get_snippet: 'מביא קטע קוד',
+          },
+        },
+        zh: {
+          dir: 'ltr',
+          heading: '开发者手册助手',
+          searchHeading: '搜索开发者手册',
+          system:
+            '你帮助开发者集成 AI Connect 和 MCP 服务器。回答前请先调用 list_recipes、search_docs 或 get_snippet，并引用配方 ID。请用简体中文回答。',
+          suggestions: [
+            '如何免构建步骤嵌入 AI Connect？',
+            '如何发布 MCP Server Card？',
+            '列出所有安全相关配方',
+          ],
+          toolLabels: {
+            list_recipes: '列出配方',
+            search_docs: '搜索手册',
+            get_snippet: '获取代码片段',
+          },
+        },
+      };
 
-      // Module switcher: mounts <aiconnect-chat variant="inline|popup"> or <aiconnect-search>.
       const moduleMount = document.getElementById('module-mount');
       const moduleButtons = [...document.querySelectorAll('[data-module]')];
+      const localeButtons = [...document.querySelectorAll('[data-locale]')];
+      const themeButtons = [...document.querySelectorAll('[data-theme]')];
+      let currentMode = 'inline';
+      let currentLocale = 'en';
       let popupEl = null;
 
-      function setModule(mode) {
+      function applyCommonAttributes(el, localeCfg, isSearch) {
+        el.setAttribute('mcp', '/api/mcp');
+        el.setAttribute('locale', currentLocale);
+        el.setAttribute('heading', isSearch ? localeCfg.searchHeading : localeCfg.heading);
+        el.setAttribute('credit', '');
+        el.setAttribute('system', localeCfg.system);
+        el.setAttribute('suggestions', JSON.stringify(localeCfg.suggestions));
+        el.setAttribute('tool-labels', JSON.stringify(localeCfg.toolLabels));
+      }
+
+      function renderModule() {
+        const cfg = LOCALE_CONFIG[currentLocale] ?? LOCALE_CONFIG.en;
+        moduleMount.dir = cfg.dir;
         for (const btn of moduleButtons) {
-          btn.setAttribute('aria-pressed', String(btn.dataset.module === mode));
+          btn.setAttribute('aria-pressed', String(btn.dataset.module === currentMode));
+        }
+        for (const btn of localeButtons) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.locale === currentLocale));
         }
         if (popupEl) {
           popupEl.remove();
           popupEl = null;
         }
         moduleMount.innerHTML = '';
-        if (mode === 'inline') {
+        if (currentMode === 'inline') {
           const el = document.createElement('aiconnect-chat');
           el.setAttribute('variant', 'inline');
-          el.setAttribute('mcp', '/api/mcp');
-          el.setAttribute('heading', 'Cookbook Assistant');
-          el.setAttribute('credit', '');
-          el.setAttribute('system', SYSTEM);
-          el.setAttribute('suggestions', SUGGESTIONS);
-          el.setAttribute('tool-labels', TOOL_LABELS);
+          applyCommonAttributes(el, cfg, false);
           moduleMount.appendChild(el);
-        } else if (mode === 'search') {
+        } else if (currentMode === 'search') {
           const el = document.createElement('aiconnect-search');
-          el.setAttribute('mcp', '/api/mcp');
-          el.setAttribute('heading', 'Search the Dev Cookbook');
-          el.setAttribute('credit', '');
-          el.setAttribute('system', SYSTEM);
-          el.setAttribute('suggestions', SUGGESTIONS);
-          el.setAttribute('tool-labels', TOOL_LABELS);
+          applyCommonAttributes(el, cfg, true);
           moduleMount.appendChild(el);
         } else {
           const note = document.createElement('div');
           note.className = 'popup-note';
-          note.innerHTML =
-            '<strong>Popup launcher active</strong>Click the floating AI Connect button at the bottom corner of the page to open the chat over any content.';
+          note.dir = 'ltr';
+          const title = document.createElement('strong');
+          title.textContent = 'Popup launcher active';
+          const text = document.createTextNode(
+            'Click the floating AI Connect button at the bottom corner of the page to open the chat over any content.',
+          );
+          note.append(title, text);
           moduleMount.appendChild(note);
           popupEl = document.createElement('aiconnect-chat');
           popupEl.setAttribute('variant', 'popup');
-          popupEl.setAttribute('mcp', '/api/mcp');
-          popupEl.setAttribute('heading', 'Cookbook Assistant');
-          popupEl.setAttribute('credit', '');
-          popupEl.setAttribute('system', SYSTEM);
-          popupEl.setAttribute('suggestions', SUGGESTIONS);
-          popupEl.setAttribute('tool-labels', TOOL_LABELS);
+          popupEl.dir = cfg.dir;
+          applyCommonAttributes(popupEl, cfg, false);
           document.body.appendChild(popupEl);
         }
       }
 
       for (const btn of moduleButtons) {
-        btn.addEventListener('click', () => setModule(btn.dataset.module));
+        btn.addEventListener('click', () => {
+          currentMode = btn.dataset.module;
+          renderModule();
+        });
       }
+      for (const btn of localeButtons) {
+        btn.addEventListener('click', () => {
+          currentLocale = btn.dataset.locale;
+          renderModule();
+        });
+      }
+      for (const btn of themeButtons) {
+        btn.addEventListener('click', () => {
+          const theme = btn.dataset.theme;
+          document.documentElement.dataset.aicTheme = theme;
+          for (const item of themeButtons) {
+            item.setAttribute('aria-pressed', String(item.dataset.theme === theme));
+          }
+        });
+      }
+      renderModule();
 
       // Sidebar tabs.
       const tabRecipes = document.getElementById('tab-recipes');
@@ -630,11 +791,23 @@
           discoveryBadge.textContent = 'Discovery unavailable';
         });
 
-      // Live MCP activity SSE inspector.
+      // Live MCP activity SSE inspector + Interactive Tool Runner.
       const logList = document.getElementById('log-list');
       const logCount = document.getElementById('log-count');
+      const runnerTool = document.getElementById('runner-tool');
+      const runnerArgs = document.getElementById('runner-args');
+      const runnerOutput = document.getElementById('runner-output');
       const seenEventIds = new Set();
       let eventCount = 0;
+
+      const TOOL_PRESETS = {
+        search_docs: '{"query": "mcp"}',
+        list_recipes: '{"category": "security"}',
+        get_snippet: '{"id": "stateless-mcp-http"}',
+      };
+      runnerTool.addEventListener('change', () => {
+        runnerArgs.value = TOOL_PRESETS[runnerTool.value] ?? '{}';
+      });
 
       function appendLog(entry) {
         if (seenEventIds.has(entry.id)) {
@@ -679,21 +852,37 @@
       });
 
       async function mcpCall(method, params) {
-        await fetch('/api/mcp', {
+        const res = await fetch('/api/mcp', {
           method: 'POST',
           headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
           body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }),
         });
+        const text = await res.text();
+        const dataLine = text.split('\n').find((line) => line.startsWith('data: '));
+        return dataLine ? JSON.parse(dataLine.slice(6)) : text;
       }
 
-      document.getElementById('probe-tools').addEventListener('click', () => mcpCall('tools/list', {}));
-      document.getElementById('probe-search').addEventListener('click', () =>
-        mcpCall('tools/call', { name: 'search_docs', arguments: { query: 'mcp' } }));
+      function showRunnerOutput(payload) {
+        runnerOutput.textContent = typeof payload === 'string' ? payload : JSON.stringify(payload, null, 2);
+        runnerOutput.hidden = false;
+      }
+
+      document.getElementById('probe-tools').addEventListener('click', async () => {
+        showRunnerOutput(await mcpCall('tools/list', {}));
+      });
       document.getElementById('probe-discovery').addEventListener('click', async () => {
-        const out = document.getElementById('discovery-output');
         const card = await fetch('/.well-known/mcp-server-card.json').then((r) => r.json());
-        out.textContent = JSON.stringify(card, null, 2);
-        out.hidden = false;
+        showRunnerOutput(card);
+      });
+      document.getElementById('runner-exec').addEventListener('click', async () => {
+        let parsed;
+        try {
+          parsed = JSON.parse(runnerArgs.value || '{}');
+        } catch (err) {
+          showRunnerOutput(`Invalid JSON arguments: ${err.message}`);
+          return;
+        }
+        showRunnerOutput(await mcpCall('tools/call', { name: runnerTool.value, arguments: parsed }));
       });
     </script>
   </body>
