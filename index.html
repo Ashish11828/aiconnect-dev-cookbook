@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Connect Dev Cookbook — Bring-Your-Own-AI Docs Assistant</title>
+    <link rel="mcp" href="/.well-known/mcp-server-card.json" />
+    <script
+      data-aiconnect-script
+      src="https://cdn.jsdelivr.net/npm/@tensorpass/aiconnect-elements@0.1/dist/aiconnect-elements.js"
+      defer
+    ></script>
+    <style>
+      :root {
+        --bg: #0a0e17;
+        --surface: #111827;
+        --surface-2: #172033;
+        --border: #243047;
+        --ink: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-soft: rgba(56, 189, 248, 0.14);
+        --ok: #34d399;
+        --err: #fb7185;
+        --code-bg: #070b13;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f4f7fb;
+          --surface: #ffffff;
+          --surface-2: #f8fafc;
+          --border: #dbe3ef;
+          --ink: #0f172a;
+          --muted: #475569;
+          --accent: #0284c7;
+          --accent-soft: rgba(2, 132, 199, 0.1);
+          --ok: #059669;
+          --err: #e11d48;
+          --code-bg: #f1f5f9;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        line-height: 1.5;
+      }
+      .shell {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 32px 20px 72px;
+        display: grid;
+        gap: 24px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 20px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(28px, 3.8vw, 40px);
+        letter-spacing: -0.025em;
+      }
+      .subtitle {
+        margin: 8px 0 0;
+        color: var(--muted);
+        max-width: 660px;
+        font-size: 15px;
+      }
+      .badges {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .badge {
+        font-size: 12px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        border: 1px solid var(--border);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .frame-notice {
+        padding: 12px 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 14px;
+        margin: 0;
+      }
+      .frame-notice[hidden] {
+        display: none;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .segmented {
+        display: inline-flex;
+        padding: 3px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        gap: 3px;
+      }
+      .segmented button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 7px 13px;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .segmented button[aria-pressed='true'],
+      .segmented button[aria-selected='true'] {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+      }
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+      }
+      .panel h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+      aiconnect-chat[variant='inline'] {
+        --aic-inline-height: 610px;
+        display: block;
+      }
+      .popup-note {
+        padding: 28px 20px;
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .popup-note strong {
+        color: var(--ink);
+        display: block;
+        margin-bottom: 6px;
+      }
+      .filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .pill {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--muted);
+        border-radius: 999px;
+        padding: 4px 11px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-transform: capitalize;
+      }
+      .pill[aria-pressed='true'] {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .recipes {
+        display: grid;
+        gap: 10px;
+      }
+      .recipe {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      .recipe-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .recipe-btn {
+        background: none;
+        border: 0;
+        padding: 0;
+        color: var(--ink);
+        font-weight: 650;
+        font-size: 14px;
+        text-align: left;
+        cursor: pointer;
+      }
+      .recipe-btn:hover {
+        color: var(--accent);
+      }
+      .recipe-cat {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--accent);
+        white-space: nowrap;
+      }
+      .recipe p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .snippet-box {
+        margin-top: 10px;
+        border-top: 1px solid var(--border);
+        padding-top: 10px;
+      }
+      .snippet-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      pre {
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--code-bg);
+        border: 1px solid var(--border);
+        overflow-x: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--ink);
+      }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: var(--accent);
+      }
+      .action-btn {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .action-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .inspector-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .log-list {
+        display: grid;
+        gap: 8px;
+        max-height: 500px;
+        overflow-y: auto;
+      }
+      .log-entry {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: var(--surface-2);
+        font-size: 12px;
+      }
+      .log-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      .status-ok {
+        color: var(--ok);
+        font-weight: 700;
+      }
+      .status-err {
+        color: var(--err);
+        font-weight: 700;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div>
+          <h1>AI Connect Dev Cookbook</h1>
+          <p class="subtitle">
+            Ask for integration patterns, MCP server setup, or runnable snippets. The assistant calls this site's
+            stateless MCP server at <code>/api/mcp</code> on each visitor's own AI account — zero provider keys on the
+            server.
+          </p>
+        </div>
+        <div class="badges">
+          <span class="badge">Zero API keys</span>
+          <span class="badge">Stateless MCP</span>
+          <span class="badge" id="discovery-badge">Checking SEP-2127…</span>
+        </div>
+      </header>
+
+      <p class="frame-notice" hidden>
+        AI Wallet works on top-level pages. Open this preview in its own tab to answer with AI Wallet, or sign in to a
+        web account directly from the chat.
+      </p>
+
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="AI Connect module">
+          <button type="button" data-module="inline" aria-pressed="true">Inline Chat</button>
+          <button type="button" data-module="search" aria-pressed="false">Answering Search</button>
+          <button type="button" data-module="popup" aria-pressed="false">Popup Launcher</button>
+        </div>
+        <span class="muted">Switch Web Components against the same <code>/api/mcp</code> endpoint</span>
+      </div>
+
+      <div class="grid">
+        <section class="panel" aria-label="AI Connect Assistant">
+          <div id="module-mount">
+            <aiconnect-chat
+              variant="inline"
+              mcp="/api/mcp"
+              heading="Cookbook Assistant"
+              credit
+              system="You help developers integrate AI Connect and MCP servers. Always use list_recipes, search_docs, or get_snippet before answering, and cite recipe IDs."
+              suggestions='["Show me how to embed AI Connect without a build step", "How do I publish an MCP Server Card?", "List all security recipes"]'
+              tool-labels='{"list_recipes": "Listing recipes", "search_docs": "Searching cookbook", "get_snippet": "Fetching snippet"}'
+            ></aiconnect-chat>
+          </div>
+        </section>
+
+        <aside class="panel" aria-label="Recipes and Live MCP Inspector">
+          <div class="panel-head">
+            <div class="segmented" role="tablist" aria-label="Sidebar view">
+              <button type="button" role="tab" id="tab-recipes" aria-selected="true">Recipes</button>
+              <button type="button" role="tab" id="tab-inspector" aria-selected="false">
+                Live MCP Log (<span id="log-count">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div id="panel-recipes" role="tabpanel" aria-labelledby="tab-recipes">
+            <div class="filters" id="category-filters" role="group" aria-label="Filter by category"></div>
+            <div class="recipes" id="recipe-list">
+              <p class="muted">Loading recipes from <code>/api/recipes</code>…</p>
+            </div>
+          </div>
+
+          <div id="panel-inspector" role="tabpanel" aria-labelledby="tab-inspector" hidden>
+            <p class="muted" style="margin: 0 0 10px">
+              Streams live <code>tools/list</code> and <code>tools/call</code> requests handled by
+              <code>/api/mcp</code>.
+            </p>
+            <div class="inspector-actions">
+              <button type="button" class="action-btn" id="probe-tools">Probe tools/list</button>
+              <button type="button" class="action-btn" id="probe-search">Call search_docs("mcp")</button>
+              <button type="button" class="action-btn" id="probe-discovery">Inspect Server Card</button>
+            </div>
+            <pre id="discovery-output" hidden style="margin-bottom: 12px"></pre>
+            <div class="log-list" id="log-list">
+              <p class="muted" id="log-empty">No MCP calls yet. Ask the assistant or click a probe button above.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script>
+      if (window.top !== window) {
+        document.querySelector('.frame-notice').hidden = false;
+      }
+
+      const SYSTEM =
+        'You help developers integrate AI Connect and MCP servers. Always use list_recipes, search_docs, or get_snippet before answering, and cite recipe IDs.';
+      const SUGGESTIONS = JSON.stringify([
+        'Show me how to embed AI Connect without a build step',
+        'How do I publish an MCP Server Card?',
+        'List all security recipes',
+      ]);
+      const TOOL_LABELS = JSON.stringify({
+        list_recipes: 'Listing recipes',
+        search_docs: 'Searching cookbook',
+        get_snippet: 'Fetching snippet',
+      });
+
+      // Module switcher: mounts <aiconnect-chat variant="inline|popup"> or <aiconnect-search>.
+      const moduleMount = document.getElementById('module-mount');
+      const moduleButtons = [...document.querySelectorAll('[data-module]')];
+      let popupEl = null;
+
+      function setModule(mode) {
+        for (const btn of moduleButtons) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.module === mode));
+        }
+        if (popupEl) {
+          popupEl.remove();
+          popupEl = null;
+        }
+        moduleMount.innerHTML = '';
+        if (mode === 'inline') {
+          const el = document.createElement('aiconnect-chat');
+          el.setAttribute('variant', 'inline');
+          el.setAttribute('mcp', '/api/mcp');
+          el.setAttribute('heading', 'Cookbook Assistant');
+          el.setAttribute('credit', '');
+          el.setAttribute('system', SYSTEM);
+          el.setAttribute('suggestions', SUGGESTIONS);
+          el.setAttribute('tool-labels', TOOL_LABELS);
+          moduleMount.appendChild(el);
+        } else if (mode === 'search') {
+          const el = document.createElement('aiconnect-search');
+          el.setAttribute('mcp', '/api/mcp');
+          el.setAttribute('heading', 'Search the Dev Cookbook');
+          el.setAttribute('credit', '');
+          el.setAttribute('system', SYSTEM);
+          el.setAttribute('suggestions', SUGGESTIONS);
+          el.setAttribute('tool-labels', TOOL_LABELS);
+          moduleMount.appendChild(el);
+        } else {
+          const note = document.createElement('div');
+          note.className = 'popup-note';
+          note.innerHTML =
+            '<strong>Popup launcher active</strong>Click the floating AI Connect button at the bottom corner of the page to open the chat over any content.';
+          moduleMount.appendChild(note);
+          popupEl = document.createElement('aiconnect-chat');
+          popupEl.setAttribute('variant', 'popup');
+          popupEl.setAttribute('mcp', '/api/mcp');
+          popupEl.setAttribute('heading', 'Cookbook Assistant');
+          popupEl.setAttribute('credit', '');
+          popupEl.setAttribute('system', SYSTEM);
+          popupEl.setAttribute('suggestions', SUGGESTIONS);
+          popupEl.setAttribute('tool-labels', TOOL_LABELS);
+          document.body.appendChild(popupEl);
+        }
+      }
+
+      for (const btn of moduleButtons) {
+        btn.addEventListener('click', () => setModule(btn.dataset.module));
+      }
+
+      // Sidebar tabs.
+      const tabRecipes = document.getElementById('tab-recipes');
+      const tabInspector = document.getElementById('tab-inspector');
+      const panelRecipes = document.getElementById('panel-recipes');
+      const panelInspector = document.getElementById('panel-inspector');
+
+      function showTab(which) {
+        const isRecipes = which === 'recipes';
+        tabRecipes.setAttribute('aria-selected', String(isRecipes));
+        tabInspector.setAttribute('aria-selected', String(!isRecipes));
+        panelRecipes.hidden = !isRecipes;
+        panelInspector.hidden = isRecipes;
+      }
+      tabRecipes.addEventListener('click', () => showTab('recipes'));
+      tabInspector.addEventListener('click', () => showTab('inspector'));
+
+      // Dynamic recipes from /api/recipes (single source of truth with /api/mcp).
+      let allRecipes = [];
+      let activeCategory = 'all';
+      let expandedId = null;
+
+      function renderFilters(categories) {
+        const host = document.getElementById('category-filters');
+        host.innerHTML = '';
+        for (const cat of ['all', ...categories]) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pill';
+          btn.textContent = cat;
+          btn.setAttribute('aria-pressed', String(activeCategory === cat));
+          btn.addEventListener('click', () => {
+            activeCategory = cat;
+            renderFilters(categories);
+            renderRecipes();
+          });
+          host.appendChild(btn);
+        }
+      }
+
+      function renderRecipes() {
+        const list = document.getElementById('recipe-list');
+        const visible = activeCategory === 'all'
+          ? allRecipes
+          : allRecipes.filter((r) => r.category === activeCategory);
+        list.innerHTML = '';
+        for (const recipe of visible) {
+          const card = document.createElement('article');
+          card.className = 'recipe';
+
+          const head = document.createElement('div');
+          head.className = 'recipe-head';
+          const titleBtn = document.createElement('button');
+          titleBtn.type = 'button';
+          titleBtn.className = 'recipe-btn';
+          titleBtn.textContent = recipe.title;
+          titleBtn.setAttribute('aria-expanded', String(expandedId === recipe.id));
+          titleBtn.addEventListener('click', () => {
+            expandedId = expandedId === recipe.id ? null : recipe.id;
+            renderRecipes();
+          });
+          const cat = document.createElement('span');
+          cat.className = 'recipe-cat';
+          cat.textContent = recipe.category;
+          head.append(titleBtn, cat);
+
+          const desc = document.createElement('p');
+          const idCode = document.createElement('code');
+          idCode.textContent = recipe.id;
+          desc.append(idCode, document.createTextNode(` — ${recipe.summary}`));
+          card.append(head, desc);
+
+          if (expandedId === recipe.id) {
+            const box = document.createElement('div');
+            box.className = 'snippet-box';
+            const bar = document.createElement('div');
+            bar.className = 'snippet-bar';
+            const tags = document.createElement('span');
+            tags.textContent = recipe.tags.map((t) => `#${t}`).join(' ');
+            const copy = document.createElement('button');
+            copy.type = 'button';
+            copy.className = 'action-btn';
+            copy.textContent = 'Copy snippet';
+            copy.addEventListener('click', async () => {
+              await navigator.clipboard?.writeText(recipe.snippet);
+              copy.textContent = 'Copied!';
+              setTimeout(() => { copy.textContent = 'Copy snippet'; }, 1200);
+            });
+            bar.append(tags, copy);
+            const pre = document.createElement('pre');
+            pre.textContent = recipe.snippet;
+            box.append(bar, pre);
+            card.appendChild(box);
+          }
+          list.appendChild(card);
+        }
+      }
+
+      fetch('/api/recipes')
+        .then((res) => res.json())
+        .then((data) => {
+          allRecipes = data.recipes;
+          expandedId = allRecipes[0]?.id ?? null;
+          renderFilters(data.categories);
+          renderRecipes();
+        })
+        .catch(() => {
+          document.getElementById('recipe-list').textContent = 'Could not load recipes.';
+        });
+
+      // Verify SEP-2127 discovery badge.
+      const discoveryBadge = document.getElementById('discovery-badge');
+      fetch('/.well-known/ai-catalog.json')
+        .then((r) => r.json())
+        .then((catalog) => fetch(catalog.entries[0].url))
+        .then((r) => r.json())
+        .then((card) => {
+          discoveryBadge.textContent = `SEP-2127 ready (${card.remotes[0].type})`;
+        })
+        .catch(() => {
+          discoveryBadge.textContent = 'Discovery unavailable';
+        });
+
+      // Live MCP activity SSE inspector.
+      const logList = document.getElementById('log-list');
+      const logCount = document.getElementById('log-count');
+      let eventCount = 0;
+
+      function appendLog(entry) {
+        const empty = document.getElementById('log-empty');
+        if (empty) empty.remove();
+        eventCount += 1;
+        logCount.textContent = String(eventCount);
+        const item = document.createElement('div');
+        item.className = 'log-entry';
+        const top = document.createElement('div');
+        top.className = 'log-top';
+        const label = document.createElement('span');
+        const status = document.createElement('span');
+        status.className = entry.ok ? 'status-ok' : 'status-err';
+        status.textContent = entry.ok ? 'OK' : 'ERR';
+        const methodCode = document.createElement('code');
+        methodCode.textContent = entry.tool ? `${entry.method} → ${entry.tool}` : entry.method;
+        label.append(status, document.createTextNode(' '), methodCode);
+        const meta = document.createElement('span');
+        meta.className = 'muted';
+        meta.textContent = `${entry.durationMs} ms`;
+        top.append(label, meta);
+
+        const summary = document.createElement('div');
+        summary.textContent = entry.summary;
+        item.append(top, summary);
+        if (entry.args && Object.keys(entry.args).length > 0) {
+          const pre = document.createElement('pre');
+          pre.style.marginTop = '6px';
+          pre.textContent = JSON.stringify(entry.args);
+          item.appendChild(pre);
+        }
+        logList.prepend(item);
+      }
+
+      const stream = new EventSource('/api/mcp-log');
+      stream.addEventListener('mcp', (event) => {
+        appendLog(JSON.parse(event.data));
+      });
+
+      async function mcpCall(method, params) {
+        await fetch('/api/mcp', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: Date.now(), method, params }),
+        });
+      }
+
+      document.getElementById('probe-tools').addEventListener('click', () => mcpCall('tools/list', {}));
+      document.getElementById('probe-search').addEventListener('click', () =>
+        mcpCall('tools/call', { name: 'search_docs', arguments: { query: 'mcp' } }));
+      document.getElementById('probe-discovery').addEventListener('click', async () => {
+        const out = document.getElementById('discovery-output');
+        const card = await fetch('/.well-known/mcp-server-card.json').then((r) => r.json());
+        out.textContent = JSON.stringify(card, null, 2);
+        out.hidden = false;
+      });
+    </script>
+  </body>
+</html>

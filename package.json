@@ -1,0 +1,14 @@
+{
+  "name": "aiconnect-dev-cookbook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A developer cookbook & docs assistant powered by AI Connect Web Components, SEP-2127 discovery, and a stateless Streamable HTTP MCP server with a live MCP traffic inspector.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test *.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0"
+  }
+}
