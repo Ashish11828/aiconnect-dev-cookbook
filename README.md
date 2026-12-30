@@ -2,10 +2,13 @@
 
 [![CI](https://github.com/Ashish11828/aiconnect-dev-cookbook/actions/workflows/ci.yml/badge.svg)](https://github.com/Ashish11828/aiconnect-dev-cookbook/actions/workflows/ci.yml)
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/Ashish11828/aiconnect-dev-cookbook?file=index.html)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
 A zero-build-step developer cookbook and interactive docs assistant powered by **[AI Connect](https://github.com/tensorpass/aiconnect)** (`0.1.30`) Web Components, **strict Content-Security-Policy** headers, **SEP-2127 Final MCP Server Discovery**, a stateless **Streamable HTTP MCP server**, and a **Live MCP Activity Inspector**.
 
 Visitors ask questions across **all 5 AI Connect modules** (`inline`, `search`, `panel`, `page`, and `popup`) using their own AI account (ChatGPT, Claude, Gemini, or OpenRouter via AI Wallet or TensorPass) — with zero provider API keys on the server — while the site serves 10 curated integration recipes and read-only tools at `/api/mcp`.
+
+![AI Connect Dev Cookbook UI showing the inline assistant, strict CSP and SEP-2127 v1.0 badges, all 5 module switchers, 5-language RTL and theme toggles, 10 recipes, and Live MCP Log](docs/preview.png)
 
 ## Architecture
 
@@ -54,7 +57,16 @@ npm start
 
 Open http://localhost:7108.
 
+## Verified Against AI Connect 0.1.30
+
+- `npm audit --audit-level=high`: `0` vulnerabilities.
+- `npm test`: `16/16` unit and integration tests passing (CORS, 10-recipe catalog & `AiChatPopup` export integrity, strict CSP without `'unsafe-inline'` in `script-src`, SEP-2127 Final schema & `HEAD`/`405`, malformed `Host` handling, MCP JSON-RPC, and live SSE event push).
+- `discoverMcpServer()` interoperability (`@tensorpass/aiconnect` `0.1.30` on Node.js `v26.15.1`): discovered `/api/mcp` via both `<link rel="mcp">` (`found: "link"`) and `/.well-known/ai-catalog.json` (`found: "catalog"`).
+- Browser check: verified all 5 modules, Arabic RTL (`dir="rtl"`, `lang="ar"`), Dark theme, recipe filters, `AiChatPopup` snippet, and MCP Tool Runner with zero JavaScript errors and zero CSP violations.
+
 ## Configuration
+
+Copy `.env.example` or pass environment variables directly:
 
 | Environment Variable | Purpose |
 | --- | --- |
@@ -73,5 +85,12 @@ Open http://localhost:7108.
 | `cors.mjs` | MCP Streamable HTTP Origin validation (case-insensitive Host check) and CORS preflight handling |
 | `cors.test.mjs` | Unit tests for Origin validation, uppercase Host headers, `sec-fetch-site`, dynamic preflight headers, and 403/204/405 enforcement |
 | `docs.test.mjs` | Unit tests for the 10-recipe catalog, SDK export integrity (`AiChatPopup`), read-only annotations, and prototype-property edge cases |
-| `server.test.mjs` | Integration tests for strict CSP, `/app.js`, SEP-2127 Final schema, `HEAD`/`405`, malformed `Host`, MCP JSON-RPC, CORS, and SSE replay |
+| `server.test.mjs` | Integration tests for strict CSP, `/app.js`, SEP-2127 Final schema, `HEAD`/`405`, malformed `Host`, MCP JSON-RPC, CORS, and live SSE push |
+| `.env.example` | Sample environment configuration for `PORT`, `TENSORPASS_SITE_KEY`, and `ALLOWED_ORIGIN` |
 | `.github/workflows/ci.yml` | GitHub Actions workflow running `npm ci`, `npm audit --audit-level=high`, and `npm test` |
+| `docs/preview.png` | Screenshot of the running cookbook UI |
+| `LICENSE` | Apache License 2.0 |
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
