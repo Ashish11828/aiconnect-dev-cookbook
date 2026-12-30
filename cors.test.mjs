@@ -73,3 +73,28 @@ test('prepareMcp permits same-origin POST, rejects foreign origin with 403, and 
   assert.equal(prepareMcp({ method: 'GET', headers: { host: 'localhost:7108' } }, getRes, ''), true);
   assert.equal(getRes.status, 405);
 });
+
+test('prepareMcp handles uppercase Host headers, sec-fetch-site same-origin, and malformed Origin values', () => {
+  const upperHostRes = mockResponse();
+  assert.equal(
+    prepareMcp({ method: 'POST', headers: { host: 'LocalHost:7108', origin: 'http://localhost:7108' } }, upperHostRes, ''),
+    false,
+  );
+
+  const sameSiteRes = mockResponse();
+  assert.equal(
+    prepareMcp(
+      { method: 'POST', headers: { host: 'proxy.internal', origin: 'https://public.example', 'sec-fetch-site': 'same-origin' } },
+      sameSiteRes,
+      '',
+    ),
+    false,
+  );
+
+  const badOriginRes = mockResponse();
+  assert.equal(
+    prepareMcp({ method: 'POST', headers: { host: 'localhost:7108', origin: 'not-a-valid-origin' } }, badOriginRes, ''),
+    true,
+  );
+  assert.equal(badOriginRes.status, 403);
+});

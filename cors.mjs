@@ -20,7 +20,8 @@ function hostOf(origin) {
 
 function ownOrigin(request, origin) {
   const { host } = request.headers;
-  return request.headers['sec-fetch-site'] === 'same-origin' || (typeof host === 'string' && hostOf(origin) === host);
+  return request.headers['sec-fetch-site'] === 'same-origin'
+    || (typeof host === 'string' && hostOf(origin) === host.toLowerCase());
 }
 
 export function originAllowed(origin, allowed) {

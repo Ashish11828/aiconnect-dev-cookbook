@@ -1,5 +1,5 @@
-// Serves the AI Connect Dev Cookbook UI, recipe API, live MCP activity SSE stream,
-// SEP-2127 discovery metadata, and a stateless Streamable HTTP MCP server at /api/mcp.
+// Serves the AI Connect Dev Cookbook UI, static client script, recipe API, live MCP activity SSE stream,
+// SEP-2127 discovery metadata, Content-Security-Policy headers, and a stateless Streamable HTTP MCP server.
 
 import { EventEmitter } from 'node:events';
 import { readFile } from 'node:fs/promises';
@@ -14,30 +14,99 @@ import { CATEGORIES, getSnippet, listRecipes, RECIPES, searchDocs, TOOL_DEFINITI
 const DEFAULT_PORT = Number(process.env.PORT ?? 7108);
 const MAX_ACTIVITY_HISTORY = 25;
 
+export const SERVER_CARD_PATH = '/.well-known/mcp-server-card.json';
+export const AI_CATALOG_PATH = '/.well-known/ai-catalog.json';
+const SERVER_CARD_TYPE = 'application/mcp-server-card+json';
+const AI_CATALOG_TYPE = 'application/ai-catalog+json';
+const SERVER_CARD_SCHEMA = 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json';
+
+// Matches @tensorpass/aiconnect 0.1.30 README CSP guidance, including Android loopback ports 47760-47769.
+const LOCAL_CONNECT_SOURCES = Array.from({ length: 10 }, (_, i) => `ws://127.0.0.1:${47760 + i}`);
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  `connect-src 'self' https://openrouter.ai https://plan.tensorpass.app ${LOCAL_CONNECT_SOURCES.join(' ')}`,
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+].join('; ');
+
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
 };
 
-function requestOrigin(request, fallbackPort) {
-  const protoHeader = request.headers['x-forwarded-proto'];
-  const proto = typeof protoHeader === 'string' && protoHeader.split(',')[0].trim() === 'https' ? 'https' : 'http';
-  const host = request.headers.host ?? `localhost:${fallbackPort}`;
-  return `${proto}://${host}`;
+function forwardedProto(request) {
+  const header = request.headers?.['x-forwarded-proto'];
+  if (typeof header !== 'string') {
+    return null;
+  }
+  const first = header.split(',')[0].trim().toLowerCase();
+  return first === 'https' || first === 'http' ? first : null;
 }
 
-function sendJson(response, payload, contentType = 'application/json; charset=utf-8', status = 200) {
-  response
-    .writeHead(status, { ...SECURITY_HEADERS, 'content-type': contentType, 'cache-control': 'no-store' })
-    .end(JSON.stringify(payload, null, 2));
+// Validates Host and X-Forwarded-Proto so malformed headers fall back safely to localhost.
+export function requestOrigin(request, fallbackPort = DEFAULT_PORT) {
+  const scheme = request.socket?.encrypted || forwardedProto(request) === 'https' ? 'https' : 'http';
+  const host = typeof request.headers?.host === 'string' ? request.headers.host.trim() : '';
+  if (host && !/[\s/@?#\\]/.test(host)) {
+    try {
+      const parsed = new URL(`${scheme}://${host}`);
+      if (
+        parsed.origin !== 'null'
+        && parsed.hostname
+        && !parsed.username
+        && !parsed.password
+        && parsed.pathname === '/'
+        && !parsed.search
+        && !parsed.hash
+      ) {
+        return parsed.origin;
+      }
+    } catch {
+      // Fall through to the local fallback below.
+    }
+  }
+  return `http://localhost:${fallbackPort}`;
+}
+
+function sendJson(request, response, payload, contentType = 'application/json; charset=utf-8', status = 200) {
+  const body = `${JSON.stringify(payload, null, 2)}\n`;
+  response.writeHead(status, { ...SECURITY_HEADERS, 'content-type': contentType, 'cache-control': 'no-store' });
+  response.end(request.method === 'HEAD' ? undefined : body);
+}
+
+function allowGetHead(request, response) {
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    return true;
+  }
+  response.writeHead(405, { ...SECURITY_HEADERS, allow: 'GET, HEAD' }).end();
+  return false;
 }
 
 function serverCard(origin) {
   return {
+    $schema: SERVER_CARD_SCHEMA,
     name: 'aiconnect-dev-cookbook',
     title: 'AI Connect Dev Cookbook',
+    version: '1.0.0',
     description: 'Search curated AI Connect & MCP recipes and retrieve runnable code snippets.',
-    remotes: [{ type: 'streamable-http', url: `${origin}/api/mcp` }],
+    remotes: [{ type: 'streamable-http', url: new URL('/api/mcp', origin).href }],
+  };
+}
+
+function aiCatalog() {
+  return {
+    specVersion: '1.0',
+    entries: [
+      {
+        identifier: 'urn:air:aiconnect-dev-cookbook:mcp:docs',
+        type: SERVER_CARD_TYPE,
+        url: SERVER_CARD_PATH,
+      },
+    ],
   };
 }
 
@@ -150,7 +219,10 @@ export function createAppServer({
       'content-type': 'text/event-stream; charset=utf-8',
       'cache-control': 'no-cache',
       connection: 'keep-alive',
+      'x-accel-buffering': 'no',
     });
+    // Flush headers immediately even when no prior MCP events exist.
+    response.write(': connected\n\n');
     const write = (event) => {
       response.write(`id: ${event.id}\nevent: mcp\ndata: ${JSON.stringify(event)}\n\n`);
     };
@@ -171,7 +243,6 @@ export function createAppServer({
       activity.off('event', write);
     };
     activity.on('event', write);
-    request.on('close', cleanup);
     response.on('close', cleanup);
   }
 
@@ -184,8 +255,22 @@ export function createAppServer({
         () => `data-aiconnect-script data-site-key="${escaped}"`,
       );
     }
-    response.writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'text/html; charset=utf-8' });
+    response.writeHead(200, {
+      ...SECURITY_HEADERS,
+      'content-security-policy': CONTENT_SECURITY_POLICY,
+      'content-type': 'text/html; charset=utf-8',
+    });
     response.end(request.method === 'HEAD' ? undefined : html);
+  }
+
+  async function handleScript(request, response) {
+    const script = await readFile(new URL('./app.js', import.meta.url), 'utf8');
+    response.writeHead(200, {
+      ...SECURITY_HEADERS,
+      'content-type': 'text/javascript; charset=utf-8',
+      'cache-control': 'no-cache',
+    });
+    response.end(request.method === 'HEAD' ? undefined : script);
   }
 
   const httpServer = createServer((request, response) => {
@@ -200,43 +285,53 @@ export function createAppServer({
     let task;
     if (url.pathname === '/api/mcp') {
       task = handleMcp(request, response);
-    } else if (url.pathname === '/healthz' && (request.method === 'GET' || request.method === 'HEAD')) {
-      response.writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'application/json; charset=utf-8' });
-      response.end(request.method === 'HEAD' ? undefined : JSON.stringify({ ok: true }));
+    } else if (url.pathname === '/healthz') {
+      if (!allowGetHead(request, response)) {
+        return;
+      }
+      sendJson(request, response, { ok: true });
       return;
-    } else if (url.pathname === '/api/recipes' && request.method === 'GET') {
-      sendJson(response, { categories: CATEGORIES, recipes: RECIPES, tools: TOOL_DEFINITIONS });
+    } else if (url.pathname === '/api/recipes') {
+      if (!allowGetHead(request, response)) {
+        return;
+      }
+      sendJson(request, response, { categories: CATEGORIES, recipes: RECIPES, tools: TOOL_DEFINITIONS });
       return;
     } else if (url.pathname === '/api/mcp-log' && request.method === 'GET') {
       handleMcpLog(request, response);
       return;
-    } else if (url.pathname === '/.well-known/mcp-server-card.json' && request.method === 'GET') {
-      sendJson(response, serverCard(origin), 'application/mcp-server-card+json; charset=utf-8');
+    } else if (url.pathname === SERVER_CARD_PATH) {
+      if (!allowGetHead(request, response)) {
+        return;
+      }
+      sendJson(request, response, serverCard(origin), `${SERVER_CARD_TYPE}; charset=utf-8`);
       return;
-    } else if (url.pathname === '/.well-known/ai-catalog.json' && request.method === 'GET') {
-      sendJson(
-        response,
-        {
-          entries: [
-            { type: 'application/mcp-server-card+json', url: `${origin}/.well-known/mcp-server-card.json` },
-          ],
-        },
-        'application/ai-catalog+json; charset=utf-8',
-      );
+    } else if (url.pathname === AI_CATALOG_PATH) {
+      if (!allowGetHead(request, response)) {
+        return;
+      }
+      sendJson(request, response, aiCatalog(), `${AI_CATALOG_TYPE}; charset=utf-8`);
       return;
-    } else if (url.pathname === '/.well-known/tensorpass-site.txt' && request.method === 'GET') {
+    } else if (url.pathname === '/.well-known/tensorpass-site.txt') {
+      if (!allowGetHead(request, response)) {
+        return;
+      }
       if (!siteKey.trim()) {
         response.writeHead(404, SECURITY_HEADERS).end('Not configured\n');
         return;
       }
-      response
-        .writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'text/plain; charset=utf-8' })
-        .end(`tensorpass-key=${siteKey.trim()}\n`);
+      response.writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'text/plain; charset=utf-8' });
+      response.end(request.method === 'HEAD' ? undefined : `tensorpass-key=${siteKey.trim()}\n`);
       return;
-    } else if (
-      (request.method === 'GET' || request.method === 'HEAD')
-      && (url.pathname === '/' || url.pathname === '/index.html')
-    ) {
+    } else if (url.pathname === '/app.js') {
+      if (!allowGetHead(request, response)) {
+        return;
+      }
+      task = handleScript(request, response);
+    } else if (url.pathname === '/' || url.pathname === '/index.html') {
+      if (!allowGetHead(request, response)) {
+        return;
+      }
       task = handlePage(request, response);
     } else {
       response.writeHead(404, SECURITY_HEADERS).end('Not found\n');
